@@ -104,6 +104,7 @@ The same system rebuilt in **Siemens PSS/E 36** and studied with `psspy` scripts
 | PV curve at bus 14 | Collapse point moves from about 83 MW to 92 MW |
 | 24-hour time series | Bus-hours above 1.05 pu fall from 224 of 336 to 0; losses rise about 4% |
 | Transient stability (first pass) | Critical clearing time about 0.35 s for a fault at bus 2 |
+| Short circuit (three-phase) | Fault level from 3,350 MVA at bus 1 down to 320 MVA at bus 14; matches an independent Z-bus calculation |
 
 Bus numbers in this section use **IEEE numbering (1–14)**. The pandapower sections use 0–13,
 so solar at pandapower bus 13 is IEEE bus 14, and the battery at bus 8 is IEEE bus 9.
@@ -125,18 +126,36 @@ raising bus 2 from 40 to 140 MW and discharging the battery brings line 1–5 to
 ![PV curve at bus 14](psse/figures/pv_curve_bus14.png)
 ![24-hour time series](psse/figures/timeseries_24h.png)
 
+### Short circuit
+A bolted three-phase fault at every bus, solved with the PSS/E activity `ASCC` under classical assumptions
+(1.0 pu voltage, no load, no charging or shunts, nominal taps), then repeated with each of 19 branches out
+of service. `psse/check_short_circuit.py` rebuilds the bus impedance matrix in numpy and gets the same
+answer at all 14 buses.
+
+![Fault level at each bus](psse/figures/short_circuit.png)
+
+- Bus 1 is strongest because the largest machine sits there. Bus 14 is weakest: it has no machine nearby
+  and connects through two high-impedance lines.
+- The 5 MW solar plant at bus 14 has a short-circuit ratio of about 64, or 30 with line 9–14 out. Below about 3
+  is usually called weak, so this plant connects to a strong point for its size.
+- Results are in MVA because the case file gives buses 6 and 9–14 a 0.208 kV base, which makes kA values unrealistic there.
+
 ### Assumptions
 - Branch ratings are from [PGLib-OPF](https://github.com/power-grid-lib/pglib-opf) `case14_ieee`; the original IEEE data has none.
 - The 24-hour load, solar and battery profiles are assumed shapes, not measured data. Battery losses are ignored.
 - The dynamics run uses classical machine models (no exciter or governor) with representative parameters.
+- Fault levels depend on assumed machine data: X"d of 0.23 pu on 615 MVA at bus 1, 0.13 pu on 60 MVA at buses 2 and 3,
+  and 0.12 pu on 25 MVA at buses 6 and 8. Raising or lowering all of them by 25% moves bus 1 by −18% or +30%, but bus 14 by only −3% or +4%.
+- Only three-phase faults are covered. Line-to-ground faults need zero-sequence data. Fault current from the solar and battery inverters is not included.
 
 ### Files and how to run
 | Path | Contents |
 |---|---|
 | `psse/ieee14_base.raw` | Validated base case |
 | `psse/cases/ieee14_controlled.raw` | Final case with voltage control, solar, battery and contingency capacitors |
-| `psse/01_cases.py` to `05_dynamics.py` | The studies; `lib14.py` holds shared helpers |
-| `psse/results/` | N-1 summary, PV curve and hourly time-series CSVs |
+| `psse/01_cases.py` to `06_short_circuit.py` | The studies; `lib14.py` holds shared helpers |
+| `psse/check_short_circuit.py` | Checks the fault levels with numpy; runs without PSS/E |
+| `psse/results/` | N-1 summary, PV curve, hourly time-series and fault-level CSVs |
 
 Needs PSS/E 36 (the free Xplore edition is enough). In its Python command line:
 
@@ -156,6 +175,7 @@ resources.
 
 ## Possible next steps
 
+- Line-to-ground faults, with zero-sequence data.
 - Detailed dynamics: exciter, governor and inverter models.
 - Inverter control and fault ride-through studies in PSCAD.
 - Measured load and solar profiles in place of the assumed ones.
