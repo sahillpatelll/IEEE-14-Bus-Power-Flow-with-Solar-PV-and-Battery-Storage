@@ -5,7 +5,7 @@ A power systems study modeling the IEEE 14-bus test system in
 PV plant and a battery, and analyze the impact on bus voltages and system
 loading.
 
-**Tools:** Python · pandapower · matplotlib
+**Tools:** Python · pandapower · matplotlib · Siemens PSS/E 36 (psspy)
 
 
 
@@ -14,19 +14,19 @@ loading.
 ## Repository structure
 
 ```
-ieee14-solar-battery/
 ├── README.md
 ├── requirements.txt
-├── .gitignore
+├── 14BusSys.ipynb         # exploratory notebook
 ├── src/
+│   ├── common.py          # shared setup: builds and solves each scenario
 │   ├── m1_baseline.py     # baseline power flow + bus voltages
 │   ├── m2_solar.py        # add 5 MW solar (sgen) at bus 13, compare
 │   ├── m3_battery.py      # battery at bus 8: discharge vs. charge
 │   └── m4_visualize.py    # voltage-profile plot across all scenarios
 ├── figures/
 │   └── voltage_profile.png
-├── notebooks/             # exploratory Jupyter work
-└── results/              # generated output tables
+├── results/               # generated output tables
+└── psse/                  # PSS/E model, psspy studies, results and figures
 ```
 
 ---
@@ -92,6 +92,60 @@ speedup isn't installed.)
 
 ---
 
+## PSS/E extension (`psse/`)
+
+The same system rebuilt in **Siemens PSS/E 36** and studied with `psspy` scripts.
+
+| Study | Result |
+|---|---|
+| Validation against pandapower | Every bus voltage within 0.0001 pu; 13.4 MW losses in both |
+| Voltage control | All 14 buses inside 0.95–1.05 pu (9 were above 1.05) |
+| N-1 (20 branches + 4 machines) | Original: 23 of 24 outages solve. Controlled: 24 of 24, with voltages 0.964–1.045 pu |
+| PV curve at bus 14 | Collapse point moves from about 83 MW to 92 MW |
+| 24-hour time series | Bus-hours above 1.05 pu fall from 224 of 336 to 0; losses rise about 4% |
+| Transient stability (first pass) | Critical clearing time about 0.35 s for a fault at bus 2 |
+
+Bus numbers in this section use **IEEE numbering (1–14)**. The pandapower sections use 0–13,
+so solar at pandapower bus 13 is IEEE bus 14, and the battery at bus 8 is IEEE bus 9.
+
+### Voltage control
+Generator setpoints were lowered, the fixed 19 Mvar capacitor at bus 9 became a 4-step switched
+shunt, and the solar plant was given ±1.64 Mvar of reactive capability.
+
+![Voltage profile before and after](psse/figures/voltage_profile.png)
+
+### Critical contingency: line 1–2
+With line 1–2 out, the original case has no solution within the machines' reactive limits.
+Capacitors restore voltage but leave line 1–5 at about twice its rating. The fix is redispatch:
+raising bus 2 from 40 to 140 MW and discharging the battery brings line 1–5 to 92%.
+
+![Line 1-5 loading against bus 2 generation](psse/figures/redispatch_line_1-2.png)
+
+### Voltage stability and time series
+![PV curve at bus 14](psse/figures/pv_curve_bus14.png)
+![24-hour time series](psse/figures/timeseries_24h.png)
+
+### Assumptions
+- Branch ratings are from [PGLib-OPF](https://github.com/power-grid-lib/pglib-opf) `case14_ieee`; the original IEEE data has none.
+- The 24-hour load, solar and battery profiles are assumed shapes, not measured data. Battery losses are ignored.
+- The dynamics run uses classical machine models (no exciter or governor) with representative parameters.
+
+### Files and how to run
+| Path | Contents |
+|---|---|
+| `psse/ieee14_base.raw` | Validated base case |
+| `psse/cases/ieee14_controlled.raw` | Final case with voltage control, solar, battery and contingency capacitors |
+| `psse/01_cases.py` to `05_dynamics.py` | The studies; `lib14.py` holds shared helpers |
+| `psse/results/` | N-1 summary, PV curve and hourly time-series CSVs |
+
+Needs PSS/E 36 (the free Xplore edition is enough). In its Python command line:
+
+```python
+HERE = r"C:\path\to\psse"; exec(open(HERE + r"\run_all.py", encoding="utf-8").read())
+```
+
+---
+
 ## Key takeaway
 
 Placing generation close to load raises local voltage and relieves the
@@ -102,7 +156,6 @@ resources.
 
 ## Possible next steps
 
-- 24-hour time-series (a daily demand + solar curve driving battery charge/
-  discharge), where the battery's energy capacity `max_e_mwh` starts to matter.
-- Line-loading analysis (`net.res_line.loading_percent`) alongside voltages.
-- Reactive-power / smart-inverter voltage control.
+- Detailed dynamics: exciter, governor and inverter models.
+- Inverter control and fault ride-through studies in PSCAD.
+- Measured load and solar profiles in place of the assumed ones.
