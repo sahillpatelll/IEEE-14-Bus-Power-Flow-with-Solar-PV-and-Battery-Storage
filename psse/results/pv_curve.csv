@@ -1,0 +1,54 @@
+case,bus14_load_MW,V14_pu
+original,14.9,1.0356
+original,19.9,1.0271
+original,24.9,1.0185
+original,29.9,1.0096
+original,34.9,1.0003
+original,39.9,0.9897
+original,44.9,0.9745
+original,49.9,0.9563
+original,54.9,0.9359
+original,59.9,0.9099
+original,64.9,0.8803
+original,69.9,0.8456
+original,74.9,0.8025
+original,79.9,0.7409
+original,82.4,0.682
+original,82.56,0.6784
+original,82.63,0.6768
+original + 5 MW solar,14.9,1.0403
+original + 5 MW solar,19.9,1.032
+original + 5 MW solar,24.9,1.0236
+original + 5 MW solar,29.9,1.0148
+original + 5 MW solar,34.9,1.0059
+original + 5 MW solar,39.9,0.9966
+original + 5 MW solar,44.9,0.9842
+original + 5 MW solar,49.9,0.9676
+original + 5 MW solar,54.9,0.9488
+original + 5 MW solar,59.9,0.9272
+original + 5 MW solar,64.9,0.9005
+original + 5 MW solar,69.9,0.8698
+original + 5 MW solar,74.9,0.8335
+original + 5 MW solar,79.9,0.7874
+original + 5 MW solar,84.9,0.7145
+original + 5 MW solar,87.4,0.658
+controlled,14.9,1.008
+controlled,19.9,1.0013
+controlled,24.9,0.9925
+controlled,29.9,0.9835
+controlled,34.9,0.9742
+controlled,39.9,0.9646
+controlled,44.9,0.953
+controlled,49.9,0.9474
+controlled,54.9,0.9334
+controlled,59.9,0.917
+controlled,64.9,0.8992
+controlled,69.9,0.8799
+controlled,74.9,0.8546
+controlled,79.9,0.8241
+controlled,84.9,0.7847
+controlled,89.9,0.7249
+controlled,91.15,0.6826
+controlled,91.46,0.6755
+controlled,91.62,0.6723
+controlled,91.7,0.6704
